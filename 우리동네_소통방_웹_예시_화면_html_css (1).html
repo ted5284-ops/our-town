@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>우리동네 소통방 · 완성 버전 (버그 픽스)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f7f8fb; --panel: #ffffff; --txt: #0f172a; --muted: #64748b;
+      --primary: #2563eb; --primary-weak: #e6efff; --accent: #10b981;
+      --danger: #ef4444; --warning: #f59e0b; --ring: rgba(37,99,235,.25);
+      --shadow: 0 10px 30px rgba(2,6,23,.08); --radius: 16px;
+    }
+    body.dark {
+      --bg:#0b1220; --panel:#0f172a; --txt:#e5e7eb; --muted:#94a3b8;
+      --primary:#3b82f6; --primary-weak:#0b1730; --accent:#22c55e; --danger:#f87171;
+      --warning:#fbbf24; --ring:rgba(59,130,246,.25); --shadow:0 10px 30px rgba(0,0,0,.45);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { margin: 0; font-family: 'Pretendard', system-ui, -apple-system, Segoe UI, Roboto, 'Helvetica Neue', Arial, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif; color: var(--txt); background: linear-gradient(180deg, #fff 0%, var(--bg) 100%); }
+
+    .site-header{ position:sticky; top:0; z-index: 50; background: rgba(255,255,255,0.65); backdrop-filter: saturate(180%) blur(14px); border-bottom:1px solid #eef2f7; }
+    body.dark .site-header{ background: rgba(15,23,42,0.6); border-bottom-color:#1f2937; }
+    .wrap{ max-width:1200px; margin:0 auto; padding:0 20px; }
+    .header-bar{ display:flex; align-items:center; gap:16px; padding:14px 0; }
+    .brand{ display:flex; align-items:center; gap:10px; font-weight:700; }
+    .brand-badge{ width:36px; height:36px; border-radius:10px; background:var(--primary); color:#fff; display:grid; place-items:center; box-shadow:var(--shadow) }
+    .brand small{ display:block; font-weight:600; font-size:13px; color:var(--muted); margin-top:-4px; }
+
+    .search{ flex:1; display:flex; align-items:center; gap:10px; background:var(--panel); border-radius:999px; padding:10px 14px; border:1px solid #e6eaf2; box-shadow:0 1px 0 #f1f5f9 inset; }
+    .search input{ border:none; outline:none; flex:1; font-size:15px; background:transparent; color:var(--txt); }
+    .search .btn{ background:var(--primary); color:#fff; border:none; border-radius:999px; padding:10px 16px; font-weight:600; cursor:pointer; box-shadow:var(--shadow); }
+
+    /* 지역 선택 */
+    .region{ display:flex; align-items:center; gap:8px; }
+    .region select{ appearance:none; -webkit-appearance:none; background:var(--panel); color:var(--txt); border:1px solid #e6eaf2; border-radius:10px; padding:10px 12px; min-width:160px; box-shadow:var(--shadow); cursor:pointer }
+    .region .add-btn{ border:1px solid #e6eaf2; background:var(--panel); width:42px; height:42px; border-radius:12px; display:grid; place-items:center; cursor:pointer; box-shadow:var(--shadow) }
+
+    .head-actions{ display:flex; align-items:center; gap:10px; position:relative; }
+    .icon-btn{ position:relative; border:1px solid #e6eaf2; background:var(--panel); width:42px; height:42px; border-radius:12px; display:grid; place-items:center; cursor:pointer; box-shadow:var(--shadow) }
+    .icon-btn:hover{ border-color:#dbe1ea; }
+    .dot{ position:absolute; top:6px; right:6px; width:8px; height:8px; border-radius:50%; background:var(--danger); box-shadow: 0 0 0 4px rgba(239,68,68,0.18); }
+
+    .dropdown{ position:absolute; top:50px; right:0; background:var(--panel); border:1px solid #e6eaf2; border-radius:12px; box-shadow:var(--shadow); width:260px; display:none; }
+    .dropdown.open{ display:block; }
+    .dropdown .row{ padding:10px 12px; border-bottom:1px solid #f1f5f9; display:flex; gap:10px; align-items:flex-start; }
+    .dropdown .row:last-child{ border-bottom:none; }
+
+    .main{ display:grid; grid-template-columns:280px 1fr 320px; gap:20px; margin:20px auto; align-items:start; }
+    @media (max-width:1080px){ .main{ grid-template-columns:1fr } aside#left, aside#right{ order:2 } section#center{ order:1 } }
+
+    .card{ background:var(--panel); border:1px solid #eef2f7; border-radius:var(--radius); box-shadow:var(--shadow) }
+    .card .card-hd{ padding:16px 18px; border-bottom:1px solid #f1f5f9; display:flex; align-items:center; justify-content:space-between; }
+    .card .card-bd{ padding:18px; }
+    .subtle{ color:var(--muted); font-size:14px; }
+
+    .nav-list{ list-style:none; padding:10px; margin:0; display:grid; gap:6px; }
+    .nav-item{ display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 12px; border-radius:12px; border:1px solid #eef2f7; cursor:pointer }
+    .nav-item.active, .nav-item:hover{ background:var(--primary-weak); border-color:#d8e5ff }
+    .badge{ font-size:12px; padding:2px 8px; border-radius:999px; background:#f1f5f9; color:var(--muted); border:1px solid #e5eaf0 }
+    .badge.green{ background:#ecfdf5; color:#0f766e; border-color:#d1fae5 }
+
+    .mini-calendar{ display:grid; grid-template-columns:repeat(7, 1fr); gap:6px }
+    .mini-calendar .day{ aspect-ratio:1/1; border-radius:10px; border:1px solid #eef2f7; display:grid; place-items:center; font-size:13px; color:var(--muted) }
+    .mini-calendar .day.today{ border-color:var(--primary); color:var(--primary); font-weight:700; box-shadow:0 0 0 4px var(--ring) }
+    .legend{ display:flex; gap:8px; flex-wrap:wrap }
+
+    .compose{ display:grid; grid-template-columns:auto 1fr auto; gap:12px; align-items:center; padding:12px; border:1px dashed #d8e5ff; border-radius:16px; background:#f8fbff }
+    .compose input{ border:none; background:transparent; outline:none; padding:8px; color:var(--txt) }
+    .compose .pill{ border:1px solid #e6eaf2; padding:8px 10px; border-radius:999px; font-size:13px; color:var(--muted) }
+
+    .tabs{ display:flex; gap:10px; flex-wrap:wrap }
+    .tab{ padding:8px 12px; border-radius:999px; border:1px solid #e6eaf2; background:#fff; cursor:pointer; font-weight:600; font-size:14px }
+    .tab.active{ background:var(--primary); border-color:var(--primary); color:#fff; box-shadow:var(--shadow) }
+
+    .map{ height:260px; border-radius:var(--radius); background: conic-gradient(from 0deg,#f1f5f9,#e2e8f0,#f8fafc); border:1px solid #eef2f7; position:relative; overflow:hidden }
+    .map .pin{ position:absolute; width:14px; height:14px; background:var(--danger); border-radius:50%; box-shadow:0 0 0 8px rgba(239,68,68,.14), 0 4px 10px rgba(2,6,23,.15); cursor:pointer }
+
+    .feed{ display:grid; gap:12px }
+    .post{ display:grid; grid-template-columns:52px 1fr auto; gap:12px; padding:14px; border-radius:16px; border:1px solid #eef2f7 }
+    .avatar{ width:52px; height:52px; border-radius:14px; background:linear-gradient(145deg,#ebf1ff,#fdfdfd); border:1px solid #e6eaf2; display:grid; place-items:center; font-weight:700; color:var(--primary) }
+    .post h4{ margin:2px 0 6px }
+    .meta{ display:flex; gap:10px; color:var(--muted); font-size:13px }
+    .chips{ display:flex; gap:6px }
+    .chip{ font-size:12px; padding:4px 8px; border-radius:999px; border:1px solid #e6eaf2; color:var(--muted); background:#fff }
+    .actions{ display:flex; align-items:center; gap:8px }
+    .btn-icon{ border:1px solid #e6eaf2; background:#fff; border-radius:12px; width:38px; height:38px; display:grid; place-items:center; cursor:pointer }
+    .btn-icon:hover{ border-color:#dbe1ea }
+
+    .weather{ display:grid; gap:10px; grid-template-columns:1fr 1fr }
+    .weather .big{ grid-column:1/-1; display:grid; grid-template-columns:1fr auto; gap:6px; align-items:center }
+    .temp{ font-size:42px; font-weight:800 }
+    .kpi{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px }
+    .kpi .k{ background:#f8fafc; border:1px solid #eef2f7; border-radius:12px; padding:10px; text-align:center }
+    .alert{ display:grid; gap:8px }
+    .alert-item{ display:flex; align-items:flex-start; gap:10px; padding:10px 12px; border-radius:12px; border:1px dashed #ffd89b; background:#fffaf2 }
+
+    .chat{ display:grid; gap:8px; max-height:360px; overflow:auto }
+    .bubble{ max-width:85%; padding:10px 12px; border-radius:14px; background:#f1f5f9; border:1px solid #e5eaf0 }
+    .bubble.me{ margin-left:auto; background:#e9f3ff; border-color:#d8e5ff }
+
+    .fab{ position:fixed; right:24px; bottom:24px; z-index:60; display:grid; gap:10px }
+    .fab .btn-primary{ background:var(--primary); color:#fff; border:none; border-radius:999px; padding:14px 18px; font-weight:700; box-shadow:var(--shadow); cursor:pointer }
+
+    .toast{ position:fixed; left:50%; transform:translateX(-50%); bottom:-80px; opacity:0; transition:all .4s ease; background:#0f172a; color:#fff; padding:12px 16px; border-radius:999px; box-shadow:var(--shadow); z-index:80 }
+    .toast.show{ bottom:24px; opacity:1 }
+
+    /* 모달 */
+    .backdrop{ position:fixed; inset:0; background:rgba(2,6,23,.45); display:none; z-index:70 }
+    .backdrop.open{ display:block }
+    .modal{ position:fixed; inset:0; display:none; place-items:center; z-index:75 }
+    .modal.open{ display:grid }
+    .modal .panel{ width:min(680px,92vw); background:var(--panel); border:1px solid #e6eaf2; border-radius:20px; box-shadow:var(--shadow); overflow:hidden }
+    .modal .panel .hd{ display:flex; justify-content:space-between; align-items:center; padding:14px 16px; border-bottom:1px solid #f1f5f9 }
+    .modal .panel .bd{ padding:16px; display:grid; gap:12px }
+    .modal .panel .ft{ padding:14px 16px; border-top:1px solid #f1f5f9; display:flex; justify-content:flex-end; gap:10px }
+    .input, select.input, textarea.input{ width:100%; border:1px solid #e6eaf2; background:#fff; color:var(--txt); border-radius:12px; padding:10px 12px; outline:none }
+    textarea.input{ min-height:120px; resize:vertical }
+    .btn{ background:var(--primary); color:#fff; border:none; border-radius:12px; padding:10px 14px; cursor:pointer }
+    .btn.ghost{ background:#fff; color:var(--txt); border:1px solid #e6eaf2 }
+
+    /* 스크롤바 */
+    ::-webkit-scrollbar { height: 10px; width: 10px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    ::-webkit-scrollbar-track { background: #f8fafc; }
+  </style>
+  <!-- Kakao Maps SDK (provided key) -->
+  <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=c2c9be0d7e69a5a3b56419012dfa1007&autoload=false&libraries=services" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <div class="header-bar" role="navigation" aria-label="Top Navigation">
+        <div class="brand" aria-label="Brand">
+          <div class="brand-badge" aria-hidden="true">동</div>
+          <div>
+            우리동네 소통방
+            <small>생활/소통 중심 커뮤니티</small>
+          </div>
+        </div>
+
+        <div class="region" aria-label="지역 선택">
+          <select id="regionSelect" title="지역 선택"></select>
+          <button class="add-btn" id="addRegionBtn" type="button" data-tip="지역 추가">＋</button>
+        </div>
+
+        <form class="search" id="searchForm">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 21l-4.35-4.35" stroke="#64748b" stroke-width="2" stroke-linecap="round"/><circle cx="11" cy="11" r="7" stroke="#64748b" stroke-width="2" fill="none"/></svg>
+          <input id="searchInput" aria-label="동네 또는 키워드 검색" placeholder="동네·키워드 검색 (예: 잠실 맛집, 분실물)" />
+          <button type="submit" class="btn">검색</button>
+        </form>
+
+        <div class="head-actions">
+          <button class="icon-btn" id="btnNoti" type="button" data-tip="알림">
+            <span class="dot" aria-hidden="true"></span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 22a2 2 0 0 0 2-2H10a2 2 0 0 0 2 2Zm6-6V11a6 6 0 1 0-12 0v5l-2 2v1h16v-1l-2-2Z" fill="currentColor"/></svg>
+          </button>
+          <div class="dropdown" id="notiList" aria-label="알림 목록">
+            <div class="row"><strong>도로공사 안내</strong><span class="subtle"> · 오늘 10:00</span></div>
+            <div class="row"><strong>분실물 등록</strong><span class="subtle"> · 1시간 전</span></div>
+            <div class="row"><strong>에너지 절약 배지 지급</strong><span class="subtle"> · 어제</span></div>
+          </div>
+
+          <button class="icon-btn" id="btnProfile" type="button" data-tip="내 프로필">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5Zm0 2c-5 0-9 2.5-9 5v1h18v-1c0-2.5-4-5-9-5Z" fill="currentColor"/></svg>
+          </button>
+          <div class="dropdown" id="profileMenu" aria-label="프로필 메뉴">
+            <div class="row" style="justify-content:space-between; align-items:center;">
+              <div><strong>다크 모드</strong><div class="subtle">화면 밝기 전환</div></div>
+              <label class="switch">
+                <input type="checkbox" id="darkToggle" />
+              </label>
+            </div>
+            <div class="row" style="cursor:pointer" id="resetData"><strong>데이터 초기화</strong><div class="subtle">로컬 저장소 초기화</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap main" role="main">
+    <aside id="left" class="card" aria-label="사이드 내비게이션">
+      <div class="card-hd">
+        <strong>카테고리</strong>
+        <span class="subtle">우리 동네 토픽</span>
+      </div>
+      <div class="card-bd">
+        <ul class="nav-list" id="catList">
+          <!-- 동적 렌더링 -->
+        </ul>
+      </div>
+
+      <div class="card-hd">
+        <strong>동네 캘린더</strong>
+        <span class="subtle">이번 달 일정</span>
+      </div>
+      <div class="card-bd">
+        <div class="mini-calendar" aria-label="미니 캘린더" id="miniCal"></div>
+        <div class="legend" style="margin-top:10px">
+          <span class="badge">분리수거</span>
+          <span class="badge">장날</span>
+          <span class="badge">행사</span>
+        </div>
+      </div>
+    </aside>
+
+    <section id="center">
+      <div class="card" aria-label="글 작성">
+        <div class="card-bd">
+          <div class="compose">
+            <div class="pill" id="myLocation">내 위치: 확인 중…</div>
+            <input id="quickInput" aria-label="글쓰기 입력" placeholder="동네에 공유할 소식을 작성하세요… (예: 오늘 야구장 주변 교통 혼잡)" />
+            <button class="btn-icon" type="button" id="openComposer" data-tip="사진/카테고리 포함 글쓰기">📝</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:12px" aria-label="탭 + 지도">
+        <div class="card-hd">
+          <div class="tabs" role="tablist">
+            <button class="tab active" type="button" role="tab" data-tab="realtime">실시간</button>
+            <button class="tab" type="button" role="tab" data-tab="popular">인기</button>
+            <button class="tab" type="button" role="tab" data-tab="nearby">근처 1km</button>
+          </div>
+          <span class="subtle">지도에서 핀을 눌러 게시글 보기</span>
+        </div>
+        <div class="card-bd">
+          <div class="map" id="mapBox" role="img" aria-label="지역 지도">
+            <!-- 핀 동적 렌더링 -->
+            <div class="subtle" style="position:absolute;bottom:10px;left:10px">※ 실제 서비스에서는 카카오 지도 API 연동 (appkey 감지 시 자동 사용)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="feed" style="margin-top:12px" id="feed" aria-live="polite"></div>
+    </section>
+
+    <aside id="right" class="card" aria-label="날씨와 알림">
+      <div class="card-hd">
+        <strong>오늘의 동네</strong>
+        <span class="subtle">실시간 정보</span>
+      </div>
+      <div class="card-bd">
+        <div class="weather" aria-label="날씨 위젯">
+          <div class="big">
+            <div>
+              <div class="subtle" id="locLabel">서울 · 잠실동</div>
+              <div class="temp" id="tempLabel">17°</div>
+            </div>
+            <div>
+              <svg width="60" height="60" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 19h12a4 4 0 1 0-1.1-7.84A6 6 0 0 0 6 7a6 6 0 0 0-1 11.9V19Z" fill="#93c5fd"/></svg>
+            </div>
+          </div>
+          <div class="kpi">
+            <div class="k"><div class="subtle">미세먼지</div><strong id="pmLabel">보통</strong></div>
+            <div class="k"><div class="subtle">습도</div><strong id="humLabel">58%</strong></div>
+            <div class="k"><div class="subtle">풍속</div><strong id="windLabel">3.1 m/s</strong></div>
+          </div>
+        </div>
+
+        <div class="alert" style="margin-top:12px" aria-label="알림">
+          <div class="alert-item">
+            <span aria-hidden="true">⚠️</span>
+            <div>
+              <strong>도로공사 안내</strong>
+              <div class="subtle">롯데월드 사거리 야간 공사 (22:00~05:00)</div>
+            </div>
+          </div>
+          <div class="alert-item" style="border-color:#b5e4d3; background:#f1fdf7">
+            <span aria-hidden="true">✅</span>
+            <div>
+              <strong>에너지 절약 챌린지</strong>
+              <div class="subtle">이번 주 1kWh 절약 시 커뮤니티 배지 지급</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-hd" style="margin:14px -18px 0; padding:16px 18px; border-top:1px solid #f1f5f9">
+          <strong>동네 톡</strong>
+          <span class="subtle">실시간 채팅</span>
+        </div>
+
+        <div class="chat" id="chatBox" aria-live="polite"></div>
+
+        <form class="compose" style="margin-top:8px" id="chatForm">
+          <input id="chatInput" placeholder="메시지 입력…" aria-label="채팅 입력" />
+          <button class="btn-icon" type="submit" data-tip="전송" aria-label="전송">➡️</button>
+        </form>
+      </div>
+    </aside>
+  </main>
+
+  <div class="fab">
+    <button class="btn-primary" id="btnNewPost" type="button">＋ 새 글 쓰기</button>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite">처리가 완료되었습니다</div>
+
+  <!-- 모달 & 백드롭 -->
+  <div class="backdrop" id="backdrop"></div>
+  <div class="modal" id="composer">
+    <div class="panel">
+      <div class="hd"><strong>새 글 작성</strong><button class="btn ghost" type="button" id="closeComposer">닫기</button></div>
+      <div class="bd">
+        <input id="postTitle" class="input" placeholder="제목" />
+        <select id="postPlace" class="input"></select>
+        <select id="postCategory" class="input">
+          <option value="생활정보">생활정보</option>
+          <option value="맛집추천">맛집추천</option>
+          <option value="분실물">분실물</option>
+          <option value="자유게시판">자유게시판</option>
+          <option value="도와주세요">도와주세요</option>
+        </select>
+        <textarea id="postBody" class="input" placeholder="내용을 입력하세요"></textarea>
+        <div>
+          <label class="subtle">사진 첨부</label>
+          <input id="postImage" type="file" accept="image/*" class="input" />
+          <img id="imagePreview" alt="미리보기" style="display:none; max-width:100%; border-radius:12px; margin-top:8px;" />
+          <div id="uploadStatus" class="subtle" style="margin-top:6px"></div>
+        </div>
+      </div>
+      <div class="ft">
+        <button class="btn ghost" type="button" id="saveDraft">임시저장</button>
+        <button class="btn" type="button" id="submitPost">등록</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ===== 유틸 =====
+    const $ = (sel, root=document) => root.querySelector(sel);
+    const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+
+    // ===== 업로드 서버 설정 =====
+    // 로컬 개발용 기본값: FastAPI 예제 서버 http://localhost:8000
+    const UPLOAD_ENDPOINT = (window.UPLOAD_ENDPOINT) || 'http://localhost:8000/upload';
+    const toast = (msg) => { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 1800); };
+
+    const km = (a,b) => { // Haversine
+      const R=6371, toRad=x=>x*Math.PI/180; const dLat=toRad(b.lat-a.lat), dLng=toRad(b.lng-a.lng);
+      const s=Math.sin(dLat/2)**2 + Math.cos(toRad(a.lat))*Math.cos(toRad(b.lat))*Math.sin(dLng/2)**2; return 2*R*Math.asin(Math.sqrt(s));
+    };
+
+    // ===== Kakao Map 상태 =====
+    let kakaoMap = null;
+    let kakaoMarkers = [];
+    function ensureKakaoMap(){
+      if (!(window.kakao && kakao.maps && kakao.maps.Map)) return false;
+      if (!kakaoMap){
+        kakaoMap = new kakao.maps.Map(document.getElementById('mapBox'), {
+          center: new kakao.maps.LatLng(myPos.lat, myPos.lng),
+          level: 5
+        });
+      }
+      return true;
+    }
+    function clearKakaoMarkers(){ kakaoMarkers.forEach(m=> m.setMap(null)); kakaoMarkers = []; }
+
+    // ===== 상태 =====
+    const STATE_KEY = 'local-community-state-v1';
+    const defaultPosts = [
+      {id:1, user:'J', title:'석촌호수 산책로에 가로등 고장났어요', body:'어제부터 호수 동편 3번째 가로등이 꺼져있어요. 저녁에 많이 어두워요.', category:'생활정보', views:132, likes:2, createdAt: Date.now()-8*60*1000, place:'잠실동', coords:{lat:37.5087,lng:127.1000}},
+      {id:2, user:'M', title:'야구장 경기 있는 날 교통 혼잡 주의', body:'오늘 오후 6시 홈경기라 잠실대교 주변 정체 예상됩니다. 버스 추천!', category:'알림', views:312, likes:5, createdAt: Date.now()-25*60*1000, place:'신천동', coords:{lat:37.5130,lng:127.0810}},
+      {id:3, user:'S', title:'분실물: 회색 카드지갑 찾습니다', body:'어제 밤 9시쯤 2번 출구 근처에서 떨어뜨린 것 같아요. 발견하시면 연락 부탁드립니다.', category:'분실물', views:88, likes:1, createdAt: Date.now()-60*60*1000, place:'잠실새내', coords:{lat:37.5117,lng:127.0868}}
+    ];
+
+    const loadState = () => {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STATE_KEY));
+        const base = { posts: defaultPosts, chat: {"전체": ["오늘 공원 플리마켓 몇 시 시작인가요?","11시부터래요! 입구 쪽에서 하던데요 🙌","감사해요~"]}, dark:false };
+        if (!raw) return base;
+        // 마이그레이션: chat이 배열이면 객체로 승격
+        if (Array.isArray(raw.chat)) raw.chat = {"전체": raw.chat};
+        if (!raw.chat) raw.chat = {"전체": []};
+        return Object.assign(base, raw);
+      } catch(e){
+        return { posts: defaultPosts, chat: {"전체": []}, dark:false };
+      }
+    };
+    const saveState = (s) => localStorage.setItem(STATE_KEY, JSON.stringify(s));
+
+    let state = loadState();
+
+    // ===== 위치 & 날씨 (실연동 지원) =====
+    // 환경설정(전역 변수로 주입 가능):
+    //   window.OPENWEATHER_API_KEY = '...'; // OpenWeatherMap API Key
+    //   window.AIRKOREA_SERVICE_KEY = '...'; // 한국환경공단(에어코리아) 인증키 (URL-encoded or plain)
+    //   window.DEFAULT_SIDO_NAME = '서울';
+
+    const OW_API_KEY = window.OPENWEATHER_API_KEY || null;
+    const AK_SERVICE_KEY = window.AIRKOREA_SERVICE_KEY || null;
+    const DEFAULT_SIDO = window.DEFAULT_SIDO_NAME || '서울';
+
+    function classifyPM10(v){
+      const n = Number(v);
+      if (!isFinite(n)) return '정보없음';
+      if (n <= 30) return '좋음';
+      if (n <= 80) return '보통';
+      if (n <= 150) return '나쁨';
+      return '매우나쁨';
+    }
+
+    async function fetchWeatherByOWM(pos){
+      if (!OW_API_KEY) return false;
+      try{
+        const url = `https://api.openweathermap.org/data/2.5/weather?lat=${pos.lat}&lon=${pos.lng}&appid=${OW_API_KEY}&units=metric&lang=kr`;
+        const res = await fetch(url);
+        if(!res.ok) throw new Error('OWM HTTP '+res.status);
+        const data = await res.json();
+        $('#tempLabel').textContent = `${Math.round(data.main?.temp ?? 0)}°`;
+        $('#humLabel').textContent = `${Math.round(data.main?.humidity ?? 0)}%`;
+        $('#windLabel').textContent = `${(data.wind?.speed ?? 0).toFixed(1)} m/s`;
+        $('#locLabel').textContent = data.name || '내 주변';
+        return true;
+      }catch(e){ console.warn('OpenWeatherMap 실패:', e); return false; }
+    }
+
+    function guessSidoFromCoords(pos){
+      // 아주 러프한 박스 추정 (필요시 확장)
+      if (pos.lat>37.3 && pos.lat<37.75 && pos.lng>126.7 && pos.lng<127.2) return '서울';
+      return DEFAULT_SIDO;
+    }
+
+    async function fetchAirQualityByAirKorea(pos){
+      if (!AK_SERVICE_KEY) return false;
+      try{
+        const sidoName = guessSidoFromCoords(pos);
+        // 참고: serviceKey는 사전에 encodeURIComponent로 인코딩해도 되고, 그대로 넣어도 동작
+        const key = encodeURIComponent(AK_SERVICE_KEY);
+        const url = `https://apis.data.go.kr/B552584/ArpltnInforInqireSvc/getCtprvnRltmMesureDnsty?serviceKey=${key}&sidoName=${encodeURIComponent(sidoName)}&returnType=json&numOfRows=100&pageNo=1&ver=1.0`;
+        const res = await fetch(url);
+        if(!res.ok) throw new Error('AirKorea HTTP '+res.status);
+        const data = await res.json();
+        const items = data?.response?.body?.items || [];
+        // 가장 최근 측정치 선택 (첫 항목 가정)
+        const item = items[0] || {};
+        const pm10 = item.pm10Value ?? item.pm10Value24 ?? 'NaN';
+        $('#pmLabel').textContent = classifyPM10(pm10);
+        return true;
+      }catch(e){ console.warn('AirKorea 실패:', e); return false; }
+    }
+
+    // 위치 기본값(잠실)
+    let myPos = {lat:37.5133, lng:127.0969};
+
+    async function refreshEnv(){
+      // 날씨 & 대기질 새로고침 (가능한 항목만 성공 반영)
+      const okW = await fetchWeatherByOWM(myPos);
+      const okA = await fetchAirQualityByAirKorea(myPos);
+      if (!okW && !okA) {
+        // 더미 유지: 초기 표시는 기존 값(17°, 보통, 58%, 3.1 m/s)
+        console.info('실시간 API 키 없음 또는 호출 실패: 더미 표시 유지');
+      }
+    }
+
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(async (pos)=>{
+        myPos = {lat: pos.coords.latitude, lng: pos.coords.longitude};
+        $('#myLocation').textContent = `내 위치: ${myPos.lat.toFixed(4)}, ${myPos.lng.toFixed(4)}`;
+        $('#locLabel')
+    } else {
+      $('#myLocation').textContent = '내 위치: 지원 안 함';
+      refreshEnv();
+    }
+
+    // 날씨 카드 클릭 시 수동 새로고침
+    $('#right').addEventListener('click', (e)=>{
+      if (e.target.closest('.weather') || e.target.closest('.kpi')) {
+        refreshEnv().then(()=> toast('날씨/대기질 새로고침'));
+      }
+    });
+
+    // ===== 다크 모드 =====
+    document.body.classList.toggle('dark', !!state.dark);
+
+    // ===== 카테고리 =====
+    const categories = ['전체','생활정보','맛집추천','분실물','자유게시판','도와주세요','알림'];
+    let activeCategory = '전체';
+
+    function renderCategories(){
+      const counts = categories.reduce((acc,c)=> (acc[c]=0, acc), {});
+      let base = [...state.posts];
+      if (selectedRegion !== '전체') base = base.filter(p=> p.place === selectedRegion);
+      base.forEach(p=>{ counts[p.category] = (counts[p.category]||0)+1; counts['전체']++; });
+      const frag = document.createDocumentFragment();
+      categories.forEach(c=>{
+        const li = document.createElement('li');
+        li.className = 'nav-item'+(c===activeCategory?' active':'');
+        li.innerHTML = `<span>${c}</span> <span class="badge">${counts[c]||0}</span>`;
+        li.addEventListener('click',()=>{ activeCategory=c; renderCategories(); renderFeed(); toast(`${c} 카테고리`); });
+        frag.appendChild(li);
+      });
+      const list = $('#catList'); list.innerHTML=''; list.appendChild(frag);
+    }
+
+    // ===== 미니 캘린더 =====
+    function renderMiniCal(){
+      const now=new Date(); const days=28; const box=$('#miniCal'); box.innerHTML='';
+      for(let d=1; d<=days; d++){
+        const div=document.createElement('div');
+        div.className='day'+(d===now.getDate()%29?' today':'');
+        div.textContent=d; box.appendChild(div);
+      }
+    }
+
+    // ===== 피드 =====
+    let activeTab = 'realtime';
+    let selectedRegion = '전체';
+    function renderFeed(){
+      let posts = [...state.posts];
+      // 지역 필터
+      if (selectedRegion !== '전체') posts = posts.filter(p=> p.place === selectedRegion);
+      const q = ($('#searchInput').value||'').trim().toLowerCase();
+      if (q) posts = posts.filter(p=> [p.title,p.body,p.place,p.category].some(x=> (x||'').toLowerCase().includes(q)) );
+      if (activeCategory !== '전체') posts = posts.filter(p=> p.category===activeCategory);
+      if (activeTab==='popular') posts.sort((a,b)=> (b.likes||0)-(a.likes||0));
+      else if (activeTab==='realtime') posts.sort((a,b)=> b.createdAt-a.createdAt);
+      else if (activeTab==='nearby') posts = posts.filter(p=> km(myPos, p.coords) <= 1).sort((a,b)=> km(myPos,a.coords)-km(myPos,b.coords));
+
+      const feed=$('#feed'); feed.innerHTML='';
+      posts.forEach(p=>{
+        const el=document.createElement('article'); el.className='post card'; el.id = 'post-'+p.id;
+        el.innerHTML = `
+          <div class="avatar">${(p.user||'?').slice(0,1)}</div>
+          <div>
+            <h4>${p.title}</h4>
+            <div class="meta"><span>${p.place} · ${timeAgo(p.createdAt)}</span><span>조회 ${p.views||0}</span></div>
+            <p class="subtle">${p.body}</p>
+            <div class="chips"><span class="chip">${p.category}</span></div>
+          </div>
+          <div class="actions">
+            <button class="btn-icon" type="button" aria-label="좋아요" data-action="like" data-id="${p.id}">👍 <small>${p.likes||0}</small></button>
+            <button class="btn-icon" type="button" aria-label="댓글">💬</button>
+            <button class="btn-icon" type="button" aria-label="공유">↗</button>
+          </div>`;
+        feed.appendChild(el);
+
+        if (p.imageUrl) {
+          const contentBlock = el.querySelector('div:nth-child(2)');
+          const img = document.createElement('img');
+          img.src = p.imageUrl; img.alt = '첨부 이미지';
+          img.style.cssText = 'margin-top:8px; max-width:100%; border-radius:12px; border:1px solid #e6eaf2;';
+          contentBlock && contentBlock.appendChild(img);
+        }
+      });
+
+      $$('.btn-icon[data-action="like"]').forEach(b=>{
+        b.addEventListener('click',()=>{
+          const id=+b.dataset.id; const found=state.posts.find(p=>p.id===id); if(!found) return;
+          found.likes=(found.likes||0)+1; saveState(state); renderFeed(); toast('공감 +1');
+        });
+      });
+
+      drawPins(posts);
+    }
+
+    function timeAgo(ts){
+      const diff = Math.max(1, Math.round((Date.now()-ts)/1000));
+      if(diff<60) return `${diff}초 전`;
+      const m=Math.round(diff/60); if(m<60) return `${m}분 전`;
+      const h=Math.round(m/60); if(h<24) return `${h}시간 전`;
+      const d=Math.round(h/24); return `${d}일 전`;
+    }
+
+    // ===== 지도 핀 =====
+    function drawPins(posts=state.posts){
+      const box = $('#mapBox');
+      // 1) Kakao 지도 사용 가능 시: 진짜 마커 렌더링
+      if (window.kakao && kakao.maps && kakao.maps.load){
+        kakao.maps.load(()=>{
+          if (!ensureKakaoMap()) return;
+          clearKakaoMarkers();
+          const bounds = new kakao.maps.LatLngBounds();
+          posts.forEach(p=>{
+            if (!p.coords || typeof p.coords.lat!=='number' || typeof p.coords.lng!=='number') return;
+            const pos = new kakao.maps.LatLng(p.coords.lat, p.coords.lng);
+            const marker = new kakao.maps.Marker({ position: pos, map: kakaoMap, title: p.title });
+            kakaoMarkers.push(marker);
+            bounds.extend(pos);
+            kakao.maps.event.addListener(marker, 'click', ()=>{
+              const el = document.getElementById('post-'+p.id);
+              if(el){ el.scrollIntoView({behavior:'smooth', block:'center'}); el.style.outline='2px solid var(--primary)'; setTimeout(()=> el.style.outline='none', 1200);} 
+              toast(`[${p.title}]로 이동`);
+            });
+          });
+          if (posts.length){ kakaoMap.setBounds(bounds); }
+          else { kakaoMap.setCenter(new kakao.maps.LatLng(myPos.lat, myPos.lng)); }
+        });
+        // Kakao 사용 시, 기존 가짜 핀은 숨김
+        box.querySelectorAll('.pin').forEach(p=>p.remove());
+        return;
+      }
+
+      // 2) Fallback: 가짜 핀 (SDK 미로딩 시)
+      box.querySelectorAll('.pin').forEach(p=>p.remove());
+      posts.forEach((p,i)=>{
+        const top = 15 + (i*23)%70; const left = 25 + (i*18)%60;
+        const pin = document.createElement('div'); pin.className='pin'; pin.style.top=top+'%'; pin.style.left=left+'%'; pin.title=p.title; pin.dataset.id=p.id;
+        pin.addEventListener('click',()=>{
+          const el=$(`#post-${p.id}`);
+          if(el){ el.scrollIntoView({behavior:'smooth', block:'center'}); el.style.outline='2px solid var(--primary)'; setTimeout(()=> el.style.outline='none', 1200);} 
+          toast(`[${p.title}]로 이동`);
+        });
+        box.appendChild(pin);
+      });
+    }`);
+          if(el){ el.scrollIntoView({behavior:'smooth', block:'center'}); el.style.outline='2px solid var(--primary)'; setTimeout(()=> el.style.outline='none', 1200);} 
+          toast(`[${p.title}]로 이동`);
+        });
+        box.appendChild(pin);
+      });
+      // Kakao SDK 자동 사용 (선택): window.kakao가 있으면 지도 초기화(간단 버전)
+      if (window.kakao && kakao.maps) {
+        // 실제 연동 시: SDK 로드 후 kakao.maps.Map 생성 및 Marker 표시 로직으로 대체 가능
+      }
+    }
+
+    // ===== 채팅 =====
+    function renderChat(){
+      const box=$('#chatBox'); box.innerHTML='';
+      const room = selectedRegion;
+      const msgs = (state.chat && state.chat[room]) ? state.chat[room] : (state.chat['전체']||[]);
+      msgs.forEach((msg,i)=>{ const b=document.createElement('div'); b.className='bubble'+(i%2?' me':''); b.textContent=msg; box.appendChild(b); });
+      box.scrollTop=box.scrollHeight;
+    }
+
+    // ===== 모달 =====
+    const openModal = ()=>{ $('#backdrop').classList.add('open'); $('#composer').classList.add('open'); };
+    const closeModal = ()=>{ $('#backdrop').classList.remove('open'); $('#composer').classList.remove('open'); };
+
+    // 이미지 미리보기 + 업로드
+    let uploadedImageUrl = null;
+    $('#postImage').addEventListener('change', async (e)=>{
+      const f = e.target.files[0];
+      uploadedImageUrl = null;
+      if (!f) { $('#imagePreview').style.display='none'; $('#uploadStatus').textContent=''; return; }
+      const img=$('#imagePreview');
+      img.src = URL.createObjectURL(f); img.style.display='block';
+      $('#uploadStatus').textContent = '업로드 준비 중…';
+      try {
+        const url = await uploadFile(f);
+        uploadedImageUrl = url;
+        $('#uploadStatus').textContent = '업로드 완료: ' + url;
+      } catch(err){
+        console.error(err);
+        $('#uploadStatus').textContent = '업로드 실패: ' + (err.message||'네트워크 오류');
+        toast('파일 업로드에 실패했습니다');
+      }
+    });
+
+    async function uploadFile(file){
+      const form = new FormData();
+      form.append('file', file);
+      const res = await fetch(UPLOAD_ENDPOINT, { method:'POST', body: form });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (!data.url) throw new Error('서버 응답에 url이 없습니다');
+      return data.url;
+    }
+
+    // 글 등록
+    function submitPost(){
+      const title=$('#postTitle').value.trim();
+      const body=$('#postBody').value.trim();
+      const category=$('#postCategory').value;
+      const placeSel = $('#postPlace');
+      const place = (placeSel && placeSel.value) ? placeSel.value : selectedRegion;
+      if(!title||!body){ toast('제목과 내용을 입력하세요'); return; }
+      const id = Math.max(0,...state.posts.map(p=>p.id))+1;
+      const item={ id, user:'U', title, body, category, views:0, likes:0, createdAt:Date.now(), place: place==='전체'? '내 주변' : place, coords: myPos, imageUrl: uploadedImageUrl || null };
+      state.posts.unshift(item); saveState(state);
+      renderCategories(); renderFeed(); closeModal(); toast('게시물이 등록되었습니다');
+      $('#postTitle').value=''; $('#postBody').value=''; $('#postImage').value=''; $('#imagePreview').style.display='none';
+      uploadedImageUrl = null; $('#uploadStatus').textContent='';
+    }
+
+    // ===== 이벤트 바인딩 =====
+    $('#btnNewPost').addEventListener('click', openModal);
+    $('#openComposer').addEventListener('click', openModal);
+    $('#closeComposer').addEventListener('click', closeModal);
+    $('#submitPost').addEventListener('click', submitPost);
+    $('#saveDraft').addEventListener('click', ()=>{ const draft={title:$('#postTitle').value, body:$('#postBody').value, category:$('#postCategory').value}; localStorage.setItem('draft', JSON.stringify(draft)); toast('임시저장 완료'); });
+
+    $('#backdrop').addEventListener('click', closeModal);
+
+    // 검색
+    $('#searchForm').addEventListener('submit', (e)=>{ e.preventDefault(); renderFeed(); toast('검색 적용'); });
+
+    // 탭
+    $$('.tab').forEach(t=> t.addEventListener('click', ()=>{ $$('.tab').forEach(x=>x.classList.remove('active')); t.classList.add('active'); activeTab=t.dataset.tab; renderFeed(); toast(`${t.textContent.trim()} 탭 적용`); }));
+
+    // 알림/프로필 드롭다운
+    $('#btnNoti').addEventListener('click', ()=>{ $('#notiList').classList.toggle('open'); $('#profileMenu').classList.remove('open'); });
+    $('#btnProfile').addEventListener('click', ()=>{ $('#profileMenu').classList.toggle('open'); $('#notiList').classList.remove('open'); });
+    document.addEventListener('click', (e)=>{ if (!e.target.closest('.head-actions')) { $('#notiList').classList.remove('open'); $('#profileMenu').classList.remove('open'); }});
+
+    // 다크 모드 토글
+    $('#darkToggle').checked = !!state.dark;
+    $('#darkToggle').addEventListener('change', ()=>{ state.dark = !state.dark; document.body.classList.toggle('dark', state.dark); saveState(state); });
+
+    // 데이터 초기화
+    $('#resetData').addEventListener('click', ()=>{ localStorage.removeItem(STATE_KEY); state=loadState(); renderCategories(); renderFeed(); renderChat(); toast('데이터를 초기화했습니다'); });
+
+    // 채팅
+    $('#chatForm').addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const v=$('#chatInput').value.trim(); if(!v) return;
+      const room = selectedRegion;
+      if (!state.chat[room]) state.chat[room] = [];
+      state.chat[room].push(v);
+      saveState(state);
+      $('#chatInput').value='';
+      renderChat();
+      toast(`[${room}] 메시지 전송`);
+    });
+
+    // 임시저장 불러오기
+    try{
+      const draft=JSON.parse(localStorage.getItem('draft'));
+      if(draft){
+        $('#postTitle').value=draft.title||'';
+        $('#postBody').value=draft.body||'';
+        $('#postCategory').value=draft.category||'생활정보';
+      }
+    }catch{}
+
+    // 지역 선택 렌더링
+    function getRegions(){
+      const set = new Set(['전체']);
+      state.posts.forEach(p=> p.place && set.add(p.place));
+      return Array.from(set);
+    }
+    function renderRegionSelector(){
+      const sel = $('#regionSelect'); sel.innerHTML='';
+      getRegions().forEach(r=>{ const opt=document.createElement('option'); opt.value=r; opt.textContent=r; sel.appendChild(opt); });
+      sel.value = selectedRegion;
+    }
+    function syncPlaceSelector(){
+      const placeSel = $('#postPlace'); if (!placeSel) return;
+      placeSel.innerHTML='';
+      getRegions().filter(r=> r!=='전체').forEach(r=>{ const opt=document.createElement('option'); opt.value=r; opt.textContent=r; placeSel.appendChild(opt); });
+      // 없으면 선택지역을 임시로 추가
+      if (!getRegions().includes(selectedRegion) && selectedRegion!=='전체'){
+        const opt=document.createElement('option'); opt.value=selectedRegion; opt.textContent=selectedRegion; placeSel.appendChild(opt);
+      }
+      if (selectedRegion!=='전체') placeSel.value = selectedRegion;
+    }
+    function parseHash(){ const m=location.hash.match(/region=([^&]+)/); return m? decodeURIComponent(m[1]) : null; }
+    function setHash(){ const params = new URLSearchParams(location.hash.replace(/^#/,'')); params.set('region', selectedRegion); location.hash = params.toString(); }
+
+    // 이벤트: 지역 변경/추가
+    $('#regionSelect').addEventListener('change', ()=>{ selectedRegion=$('#regionSelect').value; setHash(); renderCategories(); renderFeed(); renderChat(); syncPlaceSelector(); toast(`[${selectedRegion}] 지역 적용`); });
+    $('#addRegionBtn').addEventListener('click', ()=>{ const name = prompt('추가할 지역명을 입력하세요 (예: 잠실동)'); if(!name) return; const exists = getRegions().includes(name); if (!exists){ state.posts.push({id:Date.now(), user:'시스템', title:`${name} 지역이 생성되었습니다`, body:'첫 글을 작성해보세요!', category:'알림', views:0, likes:0, createdAt:Date.now(), place:name, coords: myPos}); if(!state.chat[name]) state.chat[name]=[]; saveState(state);} selectedRegion=name; renderRegionSelector(); renderCategories(); renderFeed(); renderChat(); syncPlaceSelector(); setHash(); toast(`[${name}] 지역을 추가했습니다`); });
+
+    // 초기 지역 설정
+    const hashRegion = parseHash(); if (hashRegion) selectedRegion = hashRegion;
+    renderRegionSelector(); syncPlaceSelector();
+
+    // 초기 렌더링
+    renderMiniCal(); renderCategories(); renderFeed(); renderChat(); // init sequence
+
+    // ===== 간단 테스트 (콘솔) =====
+    try {
+      console.group('Self Tests');
+      console.assert(typeof renderCategories === 'function', 'renderCategories should exist');
+      renderCategories();
+   
